@@ -1,2 +1,3 @@
-# friday-pot-circle
-Friday Pot Circle, built with GoodBuild
+# Friday Pot Circle
+
+Built with [GoodBuild](https://goodbuildit.xyz). Edits made in GoodBuild are pushed here automatically.
