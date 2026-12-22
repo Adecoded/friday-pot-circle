@@ -1,0 +1,245 @@
+{
+  "summary": "A weekly G$ savings circle (\"Sunrise Circle\") for a fixed group of 12 members: each Friday every member pays in 50 G$, and once all 12 have paid that week the whole 600 G$ pot goes to one member, rotating in the order people joined. This milestone is a working local demo interface only: joining with a name, recording Friday payments, closing a week and paying the pot to the next member all run in the browser on saved app data, clearly labelled as demo, with no wallet transactions and no real G$ moving.",
+  "direction": "Soft and friendly warm-sunrise community feel: cream background, dark coffee text, terracotta accent, big rounded-3xl cards with icon tiles, Nunito headings over Inter body, the 12 members shown as a ring of numbered seats with the next recipient marked by a sun-like terracotta halo, one faint warm gradient wash behind the hero, tabular numbers for every amount, generous spacing, only the hero cen",
+  "pages": [
+    {
+      "route": "/",
+      "purpose": "The circle dashboard: one clear thing to do (pay in for Friday), who has paid, and whose turn the pot is.",
+      "elements": [
+        "Sticky top bar: app mark 'Sunrise Circle', nav Circle / Members / How it works, ConnectButton",
+        "Demo Notice above the hero: 'Demo mode: payments are recorded in this browser only. No G$ moves yet.'",
+        "Hero: eyebrow chip 'Week 1 · Friday pot', headline '12 members, 50 G$ every Friday, one pot each week', subline naming the next recipient and the 600 G$ pot",
+        "Bento stat row, each card header carrying a RefreshButton: Pot this week (X of 12 paid, amount in G$), Weeks completed, Next to receive (name), Your seat (name ",
+        "Main action card 'Pay in for Friday': read-only amount field showing 50 G$, a Select of members who have not paid yet, accent button 'Pay 50 G$'; disabled with ",
+        "Seat ring: 12 numbered seats 1-12, each showing the member name or 'Open seat', a check mark when paid this week, a terracotta halo on the member whose turn it ",
+        "'Close the week and pay out' button, enabled only when all 12 seats are filled and all 12 have paid; its label names the recipient and the 600 G$ amount; after ",
+        "Recent activity list (last 8 entries: '<name> paid 50 G$', '<name> received the 600 G$ pot for week N'), empty state 'No payments yet. Be the first to pay in fo",
+        "Footer with links to How it works and Members"
+      ]
+    },
+    {
+      "route": "/members",
+      "purpose": "Join the circle with a name, and see the rotation order and every seat.",
+      "elements": [
+        "Heading 'Members and rotation order' with a RefreshButton",
+        "Join form: Label + Input 'Your name' (placeholder 'e.g. Amaka O.'), required, inline validation on blur and submit, button 'Join the circle' with pending label ",
+        "Notice when the circle is full: 'All 12 seats are taken. The circle is full.' and the form disabled",
+        "Ordered list of the 12 seats: seat number, member name, Badge 'Paid' (success) or 'Waiting' (default), Badge 'Next for the pot' on the current recipient, Badge ",
+        "Rotation explainer card: 'Turn 1 goes to the first member who joined. After they take the pot they move to the back of the queue.'",
+        "Empty state: 'No members yet. Add your name to take seat 1.'",
+        "Owner-only card shown when session.isOwner: 'Reset demo circle' to clear the saved demo data"
+      ]
+    },
+    {
+      "route": "/how-it-works",
+      "purpose": "Plain-language rules of the circle and what the live version will add.",
+      "elements": [
+        "Heading 'How the Sunrise Circle works'",
+        "Three numbered steps with accent icon tiles: pay in 50 G$ every Friday; the pot waits until all 12 have paid that week; the pot rotates one member per week in j",
+        "Contrasting band (bg-primary text-primary-foreground) with the totals: '12 members × 50 G$ = 600 G$ a week, 7,200 G$ a full round.'",
+        "Accordion 'Questions members ask': a missed Friday, whether money is held here, what happens after week 12",
+        "Notice tone warning: 'What comes next: paying in with real G$ from your wallet and the payout going on-chain. This version records everything in this browser as"
+      ]
+    },
+    {
+      "route": "*",
+      "purpose": "Not found page",
+      "elements": [
+        "'This page isn't part of the circle.' with a Link 'Back to the circle'"
+      ]
+    }
+  ],
+  "contracts": [],
+  "data": [
+    {
+      "collection": "members",
+      "rules": "{\"create\": \"public\", \"read\": [\"anyone\"], \"update\": [\"writer\"], \"delete\": [\"writer\", \"owner\"], \"public\": [\"name\", \"seat\"], \"fields\": {\"name\": \"string\", \"seat\": \"number\"}, \"unique\": [\"seat\"]}"
+    },
+    {
+      "collection": "payments",
+      "rules": "{\"create\": \"public\", \"read\": [\"anyone\"], \"update\": [], \"delete\": [\"writer\", \"owner\"], \"public\": [\"member\", \"week\", \"amount\", \"paidAt\"], \"fields\": {\"member\": \"string\", \"week\": \"number\", \"amount\": \"number\", \"paidAt\": \"string\"}, \"unique\": [\"member\", \"week\"]}"
+    },
+    {
+      "collection": "payouts",
+      "rules": "{\"create\": \"public\", \"read\": [\"anyone\"], \"update\": [], \"delete\": [], \"public\": [\"member\", \"week\", \"amount\"], \"fields\": {\"member\": \"string\", \"week\": \"number\", \"amount\": \"number\"}, \"unique\": [\"week\"]}"
+    },
+    {
+      "collection": "circle",
+      "rules": "{\"create\": \"public\", \"read\": [\"anyone\"], \"update\": [\"writer\"], \"delete\": [\"owner\"], \"public\": [\"week\", \"startedAt\"], \"fields\": {\"week\": \"number\", \"startedAt\": \"string\"}}"
+    }
+  ],
+  "acceptance": [
+    {
+      "name": "Dashboard shows the demo circle and its empty state",
+      "needs": "local",
+      "steps": [
+        {
+          "goto": "/"
+        },
+        {
+          "expect": {
+            "text": "Demo mode: payments are recorded in this browser only"
+          }
+        },
+        {
+          "expect": {
+            "text": "12 members, 50 G$ every Friday"
+          }
+        },
+        {
+          "expect": {
+            "text": "No payments yet"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Join the circle with a name",
+      "needs": "local",
+      "steps": [
+        {
+          "goto": "/members"
+        },
+        {
+          "fill": {
+            "label": "Your name"
+          },
+          "value": "Amaka O."
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Join the circle"
+          }
+        },
+        {
+          "wait": 500
+        },
+        {
+          "expect": {
+            "text": "Amaka O."
+          }
+        },
+        {
+          "expect": {
+            "text": "This is you"
+          }
+        },
+        {
+          "goto": "/"
+        },
+        {
+          "expect": {
+            "text": "Amaka O."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pay 50 G$ for Friday and see it in the pot and activity",
+      "needs": "local",
+      "steps": [
+        {
+          "goto": "/members"
+        },
+        {
+          "fill": {
+            "label": "Your name"
+          },
+          "value": "Tunde B."
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Join the circle"
+          }
+        },
+        {
+          "wait": 500
+        },
+        {
+          "goto": "/"
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Pay 50 G$"
+          }
+        },
+        {
+          "wait": 500
+        },
+        {
+          "expect": {
+            "text": "paid 50 G$"
+          }
+        }
+      ]
+    },
+    {
+      "name": "The pot waits for all 12 payments",
+      "needs": "local",
+      "steps": [
+        {
+          "goto": "/"
+        },
+        {
+          "expect": {
+            "text": "Close the week and pay out"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rules page explains the rotation and defers on-chain payments",
+      "needs": "local",
+      "steps": [
+        {
+          "goto": "/how-it-works"
+        },
+        {
+          "expect": {
+            "text": "after all 12 members have paid that week"
+          }
+        },
+        {
+          "expect": {
+            "text": "payout going on-chain"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unknown route shows the not found page",
+      "needs": "local",
+      "steps": [
+        {
+          "goto": "/nope"
+        },
+        {
+          "expect": {
+            "text": "This page isn't part of the circle."
+          }
+        },
+        {
+          "click": {
+            "role": "link",
+            "name": "Back to the circle"
+          }
+        },
+        {
+          "expect": {
+            "route": "/"
+          }
+        }
+      ]
+    }
+  ],
+  "outOfScope": [
+    "On-chain contract and real G$ payments (next milestone)",
+    "Wallet transactions, G$ balance checks and signature sign-in for paying in",
+    "Automatic Friday date triggers: weeks advance when the organiser closes a week",
+    "Removing members who have already taken a turn",
+    "Notifications or reminders"
+  ]
+}

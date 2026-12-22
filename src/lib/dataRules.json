@@ -1,0 +1,39 @@
+{
+  "collections": {
+    "members": {
+      "create": "anyone",
+      "read": ["anyone"],
+      "update": ["writer"],
+      "delete": ["writer", "owner"],
+      "public": ["name", "seat"],
+      "fields": { "name": "string", "seat": "number" },
+      "unique": ["seat"]
+    },
+    "payments": {
+      "create": "anyone",
+      "read": ["anyone"],
+      "update": [],
+      "delete": ["writer", "owner"],
+      "public": ["member", "week", "amount", "paidAt"],
+      "fields": { "member": "string", "week": "number", "amount": "number", "paidAt": "string" },
+      "unique": ["member", "week"]
+    },
+    "payouts": {
+      "create": "anyone",
+      "read": ["anyone"],
+      "update": [],
+      "delete": [],
+      "public": ["member", "week", "amount"],
+      "fields": { "member": "string", "week": "number", "amount": "number" },
+      "unique": ["week"]
+    },
+    "circle": {
+      "create": "anyone",
+      "read": ["anyone"],
+      "update": ["writer"],
+      "delete": ["owner"],
+      "public": ["week", "startedAt"],
+      "fields": { "week": "number", "startedAt": "string" }
+    }
+  }
+}
