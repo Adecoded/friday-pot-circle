@@ -705,4 +705,6 @@ export const SavingsCircleAbi = [
 ] as const;
 
 /** Deployed addresses by chain id. Empty until you deploy. */
-export const SavingsCircleAddress: Partial<Record<number, Address>> = {};
+export const SavingsCircleAddress: Partial<Record<number, Address>> = {
+  "11142220": "0xf769ce154f05809ea302fc5aec9ec8aa9b7e2d0b"
+};

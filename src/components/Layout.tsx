@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { Sunrise } from "lucide-react";
 import { ConnectButton } from "./ConnectButton";
+import { MiniFooter } from "../minipay/MiniFooter";
 import { cn } from "../lib/utils";
 import { useWallet } from "../lib/useWallet";
 import { useGdBalance } from "../lib/goodbuild/gooddollar";
@@ -89,6 +90,8 @@ export default function Layout() {
           </div>
         </div>
       </footer>
+
+      <MiniFooter />
     </div>
   );
 }

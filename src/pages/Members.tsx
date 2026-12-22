@@ -117,43 +117,7 @@ export default function Members() {
                 </Notice>
               ) : null}
 
-              {deployed && !full && !mySeat && (
-                <form className="space-y-3" onSubmit={(e) => void join(e)}>
-                  <div className="grid gap-1.5">
-                    <Label htmlFor="join-name">Your name</Label>
-                    <Input
-                      id="join-name"
-                      placeholder="e.g. Amaka O."
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      onBlur={() => setTouched(true)}
-                      aria-invalid={touched && Boolean(nameError)}
-                    />
-                    {touched && nameError && <p className="text-xs text-danger">{nameError}</p>}
-                  </div>
-                  <Button
-                    type="submit"
-                    variant="accent"
-                    size="lg"
-                    className="h-11 w-full"
-                    disabled={tx.pending || !account}
-                  >
-                    {tx.pending ? "Joining…" : "Join the circle"}
-                  </Button>
-                </form>
-              )}
-
-              {mySeat && (
-                <Notice tone="success" title={"You are in as " + (mySeat.name ?? shortAddress(mySeat.address ?? "")) + ", seat " + mySeat.seat}>
-                  <Link to="/" className="text-accent underline underline-offset-4">Pay in for Friday on the Circle page.</Link>
-                </Notice>
-              )}
-
-              {deployed && !full && !mySeat && !account && <p className="text-sm text-muted-foreground">{live.loading ? "…" : "Seats open. Connect a wallet to take the next one."}</p>}
-
-              {false ? (
-                <></>
-              ) : live.loading || !circle ? (
+              {live.loading || !circle ? (
                 <div className="space-y-3">
                   <Skeleton className="h-11 w-full" />
                   <Skeleton className="h-11 w-full" />
@@ -165,10 +129,6 @@ export default function Members() {
               ) : mySeat ? (
                 <Notice tone="success" title={"You are in as " + (mySeat.name ?? shortAddress(mySeat.address ?? "")) + ", seat " + mySeat.seat}>
                   <Link to="/" className="text-accent underline underline-offset-4">Pay in for Friday on the Circle page.</Link>
-                </Notice>
-              ) : !account ? (
-                <Notice tone="info" title="Connect a wallet to join">
-                  Joining takes one signature from the wallet that will hold your seat.
                 </Notice>
               ) : (
                 <form className="space-y-3" onSubmit={(e) => void join(e)}>
@@ -184,7 +144,7 @@ export default function Members() {
                     />
                     {touched && nameError && <p className="text-xs text-danger">{nameError}</p>}
                   </div>
-                  <Button type="submit" variant="accent" size="lg" className="h-11 w-full" disabled={tx.pending}>
+                  <Button type="submit" variant="accent" size="lg" className="h-11 w-full" disabled={tx.pending || !account || !deployed}>
                     {tx.pending ? "Joining…" : "Join the circle"}
                   </Button>
                 </form>
