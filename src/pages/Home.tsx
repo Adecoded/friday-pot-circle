@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { HandCoins, Hourglass, PiggyBank, Receipt, Sparkles, Sun, Users } from "lucide-react";
 import { Badge } from "../components/ui/badge";
@@ -7,89 +7,82 @@ import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Label } from "../components/ui/label";
 import { Notice } from "../components/ui/notice";
 import { RefreshButton } from "../components/ui/refresh-button";
-import { Select } from "../components/ui/select";
 import { Skeleton } from "../components/ui/skeleton";
 import { SeatRing } from "../components/SeatRing";
+import { useWallet } from "../lib/useWallet";
+import { useTx } from "../lib/hooks";
 import { errorMessage } from "../lib/format";
-import { CIRCLE_SIZE, DEPOSIT_G, POT_G, ROUND_G } from "../lib/circleConfig";
-import { useCircle } from "../lib/useCircle";
+import { formatGd } from "../lib/formatAmount";
+import { shortAddress } from "../lib/utils";
+import { CIRCLE_SIZE } from "../lib/circleConfig";
+import { circleAddress, payWithTransferAndCall, useLiveCircle, writeCircle } from "../lib/onchain";
 
 export default function Home() {
-  const circle = useCircle();
-  const [who, setWho] = useState("");
+  const { account, walletName } = useWallet();
+  const live = useLiveCircle(account);
+  const tx = useTx();
   const [notice, setNotice] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
-  const [busy, setBusy] = useState<"pay" | "close" | null>(null);
-
-  const unpaid = useMemo(() => circle.seats.filter((s) => s.name !== null && !s.paid), [circle.seats]);
-
-  // Keep the payer picker on someone who still owes this week.
-  useEffect(() => {
-    if (unpaid.length === 0) {
-      if (who !== "") setWho("");
-      return;
-    }
-    if (!unpaid.some((s) => s.name === who)) {
-      setWho((unpaid.find((s) => s.isMine)?.name ?? unpaid[0].name) as string);
-    }
-  }, [unpaid, who]);
 
   useEffect(() => {
     document.title = "Sunrise Circle · weekly G$ savings circle";
   }, []);
 
+  const circle = live.live;
+  const decimals = live.decimals;
+  const deployed = Boolean(circleAddress);
+  const mySeat = circle?.seats.find((s) => s.isMine) ?? null;
+  const iPaid = Boolean(mySeat?.paid);
+  const paidCount = circle?.paidCount ?? 0;
+  const allPaid = Boolean(circle?.allPaid);
+  const potText = formatGd(circle?.potGd, decimals) + " G$";
+  const depositText = formatGd(circle?.contributionGd, decimals) + " G$";
+  const weekly = formatGd(circle?.potGd, decimals);
+  const nextLabel = circle?.nextName ?? (circle?.nextRecipient ? shortAddress(circle.nextRecipient) : null);
+
   async function pay() {
-    const seat = unpaid.find((s) => s.name === who);
-    if (!seat) return;
+    if (!circle || !mySeat) return;
     setNotice(null);
-    setBusy("pay");
-    try {
-      await circle.payIn(seat.seat);
-      circle.rememberMine(seat.seat);
-      setNotice({ tone: "success", text: seat.name + " paid " + DEPOSIT_G + " G$ for Friday of week " + circle.week + "." });
-    } catch (e) {
-      setNotice({ tone: "danger", text: errorMessage(e) });
-    } finally {
-      setBusy(null);
-    }
+    const receipt = await tx.run(() => payWithTransferAndCall(circle.contributionGd));
+    if (receipt) setNotice({ tone: "success", text: "You paid " + depositText + " for week " + circle.week + "." });
+    else if (tx.error) setNotice({ tone: "danger", text: tx.error });
   }
 
-  async function closeWeek() {
-    if (!circle.nextName) return;
+  async function release() {
+    if (!circle) return;
     setNotice(null);
-    setBusy("close");
-    try {
-      const name = circle.nextName;
-      const week = circle.week;
-      await circle.closeWeek();
-      setNotice({ tone: "success", text: "Pot of " + POT_G + " G$ sent to " + name + " for week " + week + "." });
-    } catch (e) {
-      setNotice({ tone: "danger", text: errorMessage(e) });
-    } finally {
-      setBusy(null);
-    }
+    const receipt = await tx.run(() => writeCircle("release"));
+    if (receipt) setNotice({ tone: "success", text: potText + " pot released to " + (nextLabel ?? "the next member") + " for week " + circle.week + "." });
+    else if (tx.error) setNotice({ tone: "danger", text: tx.error });
   }
 
-  const loading = circle.loading;
-  const error = circle.error;
+  const loading = deployed ? live.loading || tx.pending : false;
+  const circleLoading = circle === null && !live.error;
 
   return (
     <div>
       <section className="relative overflow-hidden border-b border-border bg-gradient-to-b from-accent/10 via-background to-background">
         <div className="mx-auto w-full max-w-6xl px-4 pb-10 pt-8 sm:px-6 sm:pb-14 sm:pt-12">
-          <Notice tone="info" className="mb-6 bg-card/80">
-            Demo mode: payments are recorded in this browser only. No G$ moves yet.
-          </Notice>
+          {!deployed && (
+            <Notice tone="info" title="Deploy the circle to go live" className="mb-6 bg-card/80">
+              The SavingsCircle contract is not deployed yet, so nothing can be paid in or out. Deploy it from your wallet and the seats, the pot and the pay button come alive.
+            </Notice>
+          )}
+          {deployed && (
+            <Notice tone="info" className="mb-6 bg-card/80">
+              G$ payments run straight from your wallet on Celo. {account ? walletName ? "Wallet: " + walletName : "Wallet connected" : "Connect a wallet to pay in."}
+            </Notice>
+          )}
           <div className="mx-auto max-w-3xl text-center">
             <span className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-card px-3 py-1 text-xs font-medium text-accent">
               <Sun className="size-3.5" aria-hidden />
-              Week {circle.week} · Friday pot
+              Week {circle?.week ?? 1} · Friday pot
             </span>
             <h1 className="mt-4 font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground sm:text-6xl">
               12 members, 50 G$ every Friday, one pot each week
             </h1>
             <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">
-              {circle.nextName
-                ? "This week's " + POT_G + " G$ pot goes to " + circle.nextName + " as soon as all 12 members have paid in."
+              {nextLabel
+                ? "This week's " + potText + " pot goes to " + nextLabel + " as soon as all 12 members have paid in."
                 : "Join the circle to take a seat. Once all 12 seats are filled and everyone has paid, the pot goes out."}
             </p>
           </div>
@@ -97,9 +90,9 @@ export default function Home() {
       </section>
 
       <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-12">
-        {error && (
+        {live.error && (
           <Notice tone="danger" title="Could not load the circle" action={<RefreshButton />}>
-            {error}
+            {live.error}
           </Notice>
         )}
 
@@ -112,19 +105,19 @@ export default function Home() {
                 </span>
                 Pot this week
               </CardTitle>
-              <RefreshButton read={circle.reads.payments} label="Refresh pot" />
+              <RefreshButton read={live.read} label="Refresh pot" />
             </CardHeader>
             <CardContent>
-              {loading ? (
+              {loading || !circle ? (
                 <Skeleton className="h-10 w-40" />
               ) : (
                 <>
-                  <p className="font-display text-4xl font-extrabold tabular-nums text-foreground">{circle.paidCount * DEPOSIT_G} G$</p>
+                  <p className="font-display text-4xl font-extrabold tabular-nums text-foreground">{formatGd(circle.paidGd, decimals)} G$</p>
                   <p className="mt-1 text-sm text-muted-foreground tabular-nums">
-                    {circle.paidCount} of {CIRCLE_SIZE} members paid · {POT_G} G$ when full
+                    {paidCount} of {CIRCLE_SIZE} members paid · {potText} when full
                   </p>
                   <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-muted" role="presentation">
-                    <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: (circle.paidCount / CIRCLE_SIZE) * 100 + "%" }} />
+                    <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: (paidCount / CIRCLE_SIZE) * 100 + "%" }} />
                   </div>
                 </>
               )}
@@ -139,15 +132,15 @@ export default function Home() {
                 </span>
                 Weeks completed
               </CardTitle>
-              <RefreshButton read={circle.reads.payouts} label="Refresh weeks" />
+              <RefreshButton read={live.read} label="Refresh weeks" />
             </CardHeader>
             <CardContent>
-              {loading ? (
+              {loading || !circle ? (
                 <Skeleton className="h-9 w-16" />
               ) : (
                 <>
                   <p className="font-display text-3xl font-extrabold tabular-nums text-foreground">{circle.weeksCompleted}</p>
-                  <p className="mt-1 text-sm text-muted-foreground tabular-nums">{ROUND_G} G$ paid out so far</p>
+                  <p className="mt-1 text-sm text-muted-foreground tabular-nums">{formatGd(circle.totalPaidOutGd, decimals)} G$ paid out so far</p>
                 </>
               )}
             </CardContent>
@@ -161,15 +154,15 @@ export default function Home() {
                 </span>
                 Next to receive
               </CardTitle>
-              <RefreshButton read={circle.reads.members} label="Refresh next member" />
+              <RefreshButton read={live.read} label="Refresh next member" />
             </CardHeader>
             <CardContent>
-              {loading ? (
+              {loading || !circle ? (
                 <Skeleton className="h-9 w-28" />
-              ) : circle.nextName ? (
+              ) : nextLabel ? (
                 <>
-                  <p className="truncate font-display text-2xl font-extrabold text-foreground">{circle.nextName}</p>
-                  <p className="mt-1 text-sm text-muted-foreground tabular-nums">Week {circle.week} · {POT_G} G$</p>
+                  <p className="truncate font-display text-2xl font-extrabold text-foreground">{nextLabel}</p>
+                  <p className="mt-1 text-sm text-muted-foreground tabular-nums">Week {circle.week} · {potText}</p>
                 </>
               ) : (
                 <p className="text-sm text-muted-foreground">Nobody yet. The first member to join gets the first pot.</p>
@@ -187,55 +180,53 @@ export default function Home() {
                 </span>
                 Pay in for Friday
               </CardTitle>
+              <RefreshButton read={live.read} label="Refresh pay" />
             </CardHeader>
             <CardContent className="space-y-4">
-              {loading ? (
+              <Label htmlFor="deposit">Amount</Label>
+              <input
+                id="deposit"
+                value={deployed && circle ? depositText : "50 G$"}
+                readOnly
+                className="h-11 w-full rounded-md border border-border bg-muted px-3 text-sm font-medium tabular-nums text-foreground outline-none"
+              />
+              <Button type="button" variant="accent" size="lg" className="h-11 w-full sm:w-auto" disabled={!deployed || loading || tx.pending || !circle || !account || !mySeat || iPaid || !circle.isFull} onClick={() => void pay()}>
+                {tx.pending ? "Confirming…" : deployed && circle ? "Pay " + depositText : "Pay 50 G$"}
+              </Button>
+              {!deployed ? (
+                <Notice tone="info" title="Deploy the circle to go live">
+                  Payments are off until the SavingsCircle contract is deployed and validated. No payments yet.
+                </Notice>
+              ) : circleLoading ? (
                 <div className="space-y-3">
                   <Skeleton className="h-11 w-full" />
-                  <Skeleton className="h-11 w-full" />
+                  <Skeleton className="h11 w-full" />
                 </div>
-              ) : circle.seats.every((s) => s.name === null) ? (
-                <Notice tone="info" title="No members yet" action={<Link to="/members" className="text-accent underline underline-offset-4">Join</Link>}>
-                  Add your name to take seat 1, then come back to pay in.
+              ) : !circle ? (
+                <Notice tone="danger" title="Could not read the circle">
+                  {live.error ?? "The circle contract did not answer."}
                 </Notice>
-              ) : unpaid.length === 0 ? (
-                <Notice tone="success" title={"Everyone has paid for week " + circle.week}>
-                  The {POT_G} G$ pot is ready. Close the week below to send it to {circle.nextName}.
+              ) : !account ? (
+                <Notice tone="info" title="Connect your wallet to pay in">
+                  Connect a wallet to pay {depositText} in G$ for Friday.
+                </Notice>
+              ) : !mySeat ? (
+                <Notice tone="info" title="This wallet is not a member yet" action={<Link to="/members" className="text-accent underline underline-offset-4">Join the circle</Link>}>
+                  Take a seat on the Members page, then come back to pay in.
+                </Notice>
+              ) : iPaid ? (
+                <Notice tone="success" title={"You have already paid for week " + circle.week}>
+                  Your {depositText} is in the pot. Come back next Friday for week {circle.week + 1}.
+                </Notice>
+              ) : !circle.isFull ? (
+                <Notice tone="info" title="The circle is not full yet">
+                  All 12 seats must be filled before the first Friday payment is collected.
                 </Notice>
               ) : (
-                <form
-                  className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (busy !== "pay") void pay();
-                  }}
-                >
-                  <div className="grid gap-1.5">
-                    <Label htmlFor="deposit">Amount</Label>
-                    <input
-                      id="deposit"
-                      value={DEPOSIT_G + " G$"}
-                      readOnly
-                      className="h-11 w-full rounded-md border border-border bg-muted px-3 text-sm font-medium tabular-nums text-foreground outline-none"
-                    />
-                  </div>
-                  <div className="grid gap-1.5">
-                    <Label htmlFor="payer">Who is paying</Label>
-                    <Select id="payer" className="h-11" value={who} onChange={(e) => setWho(e.target.value)}>
-                      {unpaid.map((s) => (
-                        <option key={s.seat} value={s.name as string}>
-                          Seat {s.seat} · {s.name}
-                        </option>
-                      ))}
-                    </Select>
-                  </div>
-                  <Button type="submit" variant="accent" size="lg" className="h-11" disabled={busy === "pay"}>
-                    {busy === "pay" ? "Recording…" : "Pay " + DEPOSIT_G + " G$"}
-                  </Button>
-                </form>
+                <p className="text-xs text-muted-foreground">One tap sends the G$ with transferAndCall, straight into the circle contract.</p>
               )}
 
-              {notice && <Notice tone={notice.tone} title={notice.tone === "success" ? "Payment recorded" : "Not recorded"}>{notice.text}</Notice>}
+              {notice && <Notice tone={notice.tone} title={notice.tone === "success" ? "Done" : "Not done"}>{notice.text}</Notice>}
 
               <div className="rounded-2xl border border-border bg-muted/60 p-4">
                 <p className="flex items-center gap-2 text-sm font-medium text-foreground">
@@ -243,18 +234,18 @@ export default function Home() {
                   The pot goes out only after all {CIRCLE_SIZE} members have paid that week
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground tabular-nums">
-                  {loading ? "…" : circle.paidCount + " of " + CIRCLE_SIZE + " paid" + (circle.whoHasNotPaid.length ? " · still waiting on " + circle.whoHasNotPaid.slice(0, 3).join(", ") + (circle.whoHasNotPaid.length > 3 ? " and " + (circle.whoHasNotPaid.length - 3) + " more" : "") : "")}
+                  {!deployed ? "0 of " + CIRCLE_SIZE + " paid" : loading || !circle ? "…" : paidCount + " of " + CIRCLE_SIZE + " paid"}
                 </p>
                 <Button
                   type="button"
                   size="lg"
                   className="mt-4 h-11 w-full sm:w-auto"
-                  disabled={!circle.allPaid || busy !== null}
-                  onClick={() => void closeWeek()}
-                  title={circle.allPaid ? undefined : "Available once all 12 seats are filled and paid"}
+                  disabled={!deployed || !allPaid || tx.pending}
+                  onClick={() => void release()}
+                  title={allPaid ? undefined : "Available once all 12 seats are filled and paid"}
                 >
                   <Sparkles className="size-4" aria-hidden />
-                  {busy === "close" ? "Paying out…" : "Close the week and pay out"}
+                  {tx.pending ? "Releasing…" : allPaid && mySeat ? "Take the " + potText + " pot" : "Close the week and pay out"}
                 </Button>
               </div>
             </CardContent>
@@ -268,23 +259,23 @@ export default function Home() {
                 </span>
                 Recent activity
               </CardTitle>
-              <RefreshButton />
+              <RefreshButton read={live.read} label="Refresh activity" />
             </CardHeader>
             <CardContent>
-              {loading ? (
+              {deployed && circleLoading ? (
                 <div className="space-y-2">
                   <Skeleton className="h-10 w-full" />
                   <Skeleton className="h-10 w-full" />
                   <Skeleton className="h-10 w-full" />
                 </div>
-              ) : circle.activity.length === 0 ? (
+              ) : !circle || circle.activity.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No payments yet. Be the first to pay in for Friday.</p>
               ) : (
                 <ul className="divide-y divide-border">
                   {circle.activity.map((a) => (
                     <li key={a.key} className="flex items-start justify-between gap-3 py-2.5">
                       <p className="text-sm text-foreground">{a.label}</p>
-                      {a.amount !== undefined && <Badge tone={a.kind === "payout" ? "success" : "default"} className="shrink-0 tabular-nums">{a.amount} G$</Badge>}
+                      <Badge tone={a.kind === "payout" ? "success" : "default"} className="shrink-0 tabular-nums">{a.amount}</Badge>
                     </li>
                   ))}
                 </ul>
@@ -299,16 +290,29 @@ export default function Home() {
               <h2 className="font-display text-xl font-bold tracking-tight text-foreground">The twelve seats</h2>
               <p className="mt-1 text-sm text-muted-foreground">Seats fill in joining order. The halo marks whose turn the pot is.</p>
             </div>
-            <RefreshButton read={circle.reads.members} label="Refresh seats" />
+            <RefreshButton read={live.read} label="Refresh seats" />
           </div>
-          {loading ? (
+          {deployed && circleLoading ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               {Array.from({ length: 12 }).map((_, i) => (
                 <Skeleton key={i} className="h-24 rounded-2xl" />
               ))}
             </div>
           ) : (
-            <SeatRing seats={circle.seats} week={circle.week} allPaid={circle.allPaid} nextName={circle.nextName} />
+            <SeatRing
+              seats={(circle?.seats ?? Array.from({ length: CIRCLE_SIZE }, (_, i) => ({ seat: i + 1, address: null, name: null, paid: false, isNext: false, isMine: false, hasHadTurn: false }))).map((s) => ({
+                seat: s.seat,
+                key: s.address,
+                name: s.name ?? (s.address ? shortAddress(s.address) : null),
+                paid: s.paid,
+                isNext: s.isNext,
+                isMine: s.isMine,
+                hasHadTurn: s.hasHadTurn,
+              }))}
+              week={circle?.week ?? 1}
+              allPaid={allPaid}
+              nextName={nextLabel}
+            />
           )}
           <p className="mt-5 text-sm text-muted-foreground">
             Missing someone?{" "}

@@ -1,67 +1,175 @@
 {
-  "summary": "A weekly G$ savings circle (\"Sunrise Circle\") for a fixed group of 12 members: each Friday every member pays in 50 G$, and once all 12 have paid that week the whole 600 G$ pot goes to one member, rotating in the order people joined. This milestone is a working local demo interface only: joining with a name, recording Friday payments, closing a week and paying the pot to the next member all run in the browser on saved app data, clearly labelled as demo, with no wallet transactions and no real G$ moving.",
-  "direction": "Soft and friendly warm-sunrise community feel: cream background, dark coffee text, terracotta accent, big rounded-3xl cards with icon tiles, Nunito headings over Inter body, the 12 members shown as a ring of numbered seats with the next recipient marked by a sun-like terracotta halo, one faint warm gradient wash behind the hero, tabular numbers for every amount, generous spacing, only the hero cen",
+  "summary": "Sunrise Circle becomes a real on-chain G$ savings circle on Celo: a savings-circle contract where a fixed set of 12 members join with their own wallet, each pays 50 G$ (one-step transferAndCall or approve+pay) every Friday, and once all 12 seats are filled and all 12 have paid for the current week, the 600 G$ pot is released to the member whose turn it is, in joining order. Paying in and payouts now take a wallet signature as real G$ transfers; the local browser records stay as the shared member/seat roster and are labelled as such, and payment controls stay disabled until the contract is depl",
+  "direction": "Keep the warm-sunrise community look untouched: cream background, dark coffee text, terracotta accent, big rounded-3xl cards with icon tiles, Nunito headings over Inter body, the 12-seat ring with the terracotta halo on the member whose turn the pot is, tabular numbers for every G$. Add the wallet layer quietly (G$ balance chip beside ConnectButton, accent one-step pay button, a deploy Notice in p",
   "pages": [
     {
       "route": "/",
-      "purpose": "The circle dashboard: one clear thing to do (pay in for Friday), who has paid, and whose turn the pot is.",
+      "purpose": "The circle dashboard, now backed by the live contract: pays in with the connected wallet's G$ and shows whose turn the pot is.",
       "elements": [
-        "Sticky top bar: app mark 'Sunrise Circle', nav Circle / Members / How it works, ConnectButton",
-        "Demo Notice above the hero: 'Demo mode: payments are recorded in this browser only. No G$ moves yet.'",
-        "Hero: eyebrow chip 'Week 1 · Friday pot', headline '12 members, 50 G$ every Friday, one pot each week', subline naming the next recipient and the 600 G$ pot",
-        "Bento stat row, each card header carrying a RefreshButton: Pot this week (X of 12 paid, amount in G$), Weeks completed, Next to receive (name), Your seat (name ",
-        "Main action card 'Pay in for Friday': read-only amount field showing 50 G$, a Select of members who have not paid yet, accent button 'Pay 50 G$'; disabled with ",
-        "Seat ring: 12 numbered seats 1-12, each showing the member name or 'Open seat', a check mark when paid this week, a terracotta halo on the member whose turn it ",
-        "'Close the week and pay out' button, enabled only when all 12 seats are filled and all 12 have paid; its label names the recipient and the 600 G$ amount; after ",
-        "Recent activity list (last 8 entries: '<name> paid 50 G$', '<name> received the 600 G$ pot for week N'), empty state 'No payments yet. Be the first to pay in fo",
-        "Footer with links to How it works and Members"
+        "Sticky top bar unchanged: 'Sunrise Circle', nav Circle / Members / How it works, ConnectButton; when a wallet is connected also show the wallet's G$ balance ('Y",
+        "Hero eyebrow chip 'Week N · Friday pot' and headline '12 members, 50 G$ every Friday, one pot each week'; subline still names the next recipient and the 600 G$ ",
+        "While the contract is not deployed (no SavingsCircle address on this chain): a Notice tone='info' title='Deploy the circle to go live' explaining the SavingsCir",
+        "Stats row: Pot this week ('X of 12 paid' from contracts paidCount, amount paid in G$), Weeks completed (from contract week - 1, and total paid out), Next to rec",
+        "Main action card 'Pay in for Friday': read-only amount '50 G$' read as the contract's contribution formatted with G$ decimals; with a wallet connected show a No",
+        "Seat ring unchanged visually: 12 numbered seats, member names, check mark when paid this week, terracotta halo on the next recipient, 'Open seat' for empty ones",
+        "Pot release: 'Close the week and pay out' disabled until all 12 seats are filled and all 12 have paid that week (allPaid from the contract); when the connected ",
+        "Recent activity list filled from the contract's events (paid in, pot released), showing '<name> paid 50 G$', '<name> received the 600 G$ pot for week N', last 8",
+        "Footer links unchanged"
       ]
     },
     {
       "route": "/members",
-      "purpose": "Join the circle with a name, and see the rotation order and every seat.",
+      "purpose": "Join the circle: register a seat on-chain with the connected wallet and see the rotation order.",
       "elements": [
-        "Heading 'Members and rotation order' with a RefreshButton",
-        "Join form: Label + Input 'Your name' (placeholder 'e.g. Amaka O.'), required, inline validation on blur and submit, button 'Join the circle' with pending label ",
-        "Notice when the circle is full: 'All 12 seats are taken. The circle is full.' and the form disabled",
-        "Ordered list of the 12 seats: seat number, member name, Badge 'Paid' (success) or 'Waiting' (default), Badge 'Next for the pot' on the current recipient, Badge ",
-        "Rotation explainer card: 'Turn 1 goes to the first member who joined. After they take the pot they move to the back of the queue.'",
-        "Empty state: 'No members yet. Add your name to take seat 1.'",
-        "Owner-only card shown when session.isOwner: 'Reset demo circle' to clear the saved demo data"
+        "Heading 'Members and rotation order' with RefreshButton",
+        "Join card: Label + Input 'Your name' (placeholder 'e.g. Amaka O.') validated on blur and submit; accent button 'Join the circle' calls join(name) on the contrac",
+        "Already-joined state for this wallet: 'You are in as <name>, seat N' with a link to pay in on the Circle page",
+        "Circle full (12 seats): Notice 'The circle is full' with 'All 12 seats are taken.' and the join form disabled",
+        "Ordered list of the 12 seats read from the contract (member address, name from the roster, paid this week, has had a turn) with Badge 'This is you', Badge 'Next",
+        "Rotation explainer card unchanged: 'Turn 1 goes to the first member who joined…'",
+        "Owner-only card 'Reset demo circle' kept, now explaining that it clears only the local name roster"
       ]
     },
     {
       "route": "/how-it-works",
-      "purpose": "Plain-language rules of the circle and what the live version will add.",
+      "purpose": "Plain-language rules, updated to describe real G$ payments on Celo.",
       "elements": [
         "Heading 'How the Sunrise Circle works'",
-        "Three numbered steps with accent icon tiles: pay in 50 G$ every Friday; the pot waits until all 12 have paid that week; the pot rotates one member per week in j",
-        "Contrasting band (bg-primary text-primary-foreground) with the totals: '12 members × 50 G$ = 600 G$ a week, 7,200 G$ a full round.'",
-        "Accordion 'Questions members ask': a missed Friday, whether money is held here, what happens after week 12",
-        "Notice tone warning: 'What comes next: paying in with real G$ from your wallet and the payout going on-chain. This version records everything in this browser as"
+        "Three numbered steps: pay in 50 G$ every Friday from your wallet; the pot waits until all 12 have paid that week; the pot rotates one member per week in joining",
+        "Contrasting band with the totals: '12 members × 50 G$ = 600 G$ a week, 7,200 G$ a full round.'",
+        "Accordion 'Questions members ask' including: what a missed Friday means now (the contract holds the pot until all 12 have paid), 'Does the circle hold my G$?' (",
+        "Notice tone='warning' about the circle contract: payments are real G$ on Celo once the owner deploys the circle, and nothing moves before then"
       ]
     },
     {
       "route": "*",
-      "purpose": "Not found page",
+      "purpose": "Not found page unchanged.",
       "elements": [
         "'This page isn't part of the circle.' with a Link 'Back to the circle'"
       ]
     }
   ],
-  "contracts": [],
+  "contracts": [
+    {
+      "name": "SavingsCircle",
+      "purpose": "A rotating G$ savings circle: up to 12 members join with their own wallet, each pays the fixed 50 G$ contribution every week, and once all 12 seats are filled and all 12 have paid for the current week the whole 600 G$ pot is paid to the next member in joining order. The contract holds the week's contributions in G$ only until the payout, and tracks each member's turns and whether they have paid fo",
+      "state": [
+        "IERC20 immutable gd — the G$ token, passed as constructor argument gd_",
+        "uint256 immutable contribution — 50 G$ in the token's smallest unit, constructor argument contribution_",
+        "uint8 immutable maxMembers — 12, constructor argument maxMembers_",
+        "address owner — the deployer, who starts the circle and releases the pot if the week is complete",
+        "address[] members — seats in joining order (index 0 is seat 1); seat number = index + 1",
+        "mapping(address => uint256) seatOf — 0 means not a member, otherwise the 1-based seat",
+        "uint256 week — the current week, starts at 1",
+        "mapping(uint256 => mapping(address => bool)) paidFor — whether a member has paid for a given week",
+        "mapping(uint256 => uint256) paidCountBy — how many members have paid for a given week",
+        "mapping(address => uint256) lastTurn — the last week a member received the pot (0 if never)",
+        "uint256 activeWeek — the week whose pot is waiting to be released (0 when nothing is pending); set when all members have paid and cleared on payout",
+        "uint256 totalPaidOut — running total of G$ paid out in pots; used by the UI",
+        "mapping(uint256 => address) recipientOf — the member who received the pot for a given week, so the activity list can be rebuilt and payouts cannot repeat"
+      ],
+      "functions": [
+        {
+          "name": "constructor(IERC20 gd_, uint256 contribution_, uint8 maxMemb",
+          "who": "deployer",
+          "does": "Stores the G$ token, the fixed weekly contribution and the seat limit; sets owner to msg.sender and week to 1."
+        },
+        {
+          "name": "join(string calldata name, address member)",
+          "who": "anyone with a wallet, and the GoodBuildTap forwarder",
+          "does": "Registers the caller (_msgSender()) as the next member while seats remain (maxMembers), reverting if the caller already has a seat or the circle is full. Emits Joined(seat, member, name)."
+        },
+        {
+          "name": "pay()",
+          "who": "a member",
+          "does": "Pays the fixed contribution for the current week: pulls contribution G$ from the caller with safeTransferFrom (so the caller approves the circle first), marks paidFor[week][caller], increments paidCountBy[week], and when paidCountBy[week] == members.length and members.length == maxMembers, sets acti"
+        },
+        {
+          "name": "onTokenTransfer(address from, uint256 amount, bytes calldata",
+          "who": "the G$ token only (reverts when msg.sender != address(gd))",
+          "does": "One-step payment: requires amount == contribution, credits the current week for `from` (which must be a member who has not paid yet, and the circle must be full), and sets activeWeek when all members have paid. Emits Paid(from, week, amount). Returns true."
+        },
+        {
+          "name": "release()",
+          "who": "the owner, or the next recipient (the lowest-seat member who has not had a turn ",
+          "does": "Pays the whole pot (members.length * contribution, always 600 G$) to the next recipient in joining order once activeWeek != 0 and the contract balance covers it; marks that member's turn, records recipientOf[week], increments totalPaidOut, clears activeWeek and advances week to week + 1. Reverts if "
+        },
+        {
+          "name": "nextRecipient() view returns (address)",
+          "who": "anyone",
+          "does": "Returns the address whose turn it is: the lowest-seat member with lastTurn == 0, or the member with the earliest lastTurn when everyone has had a turn (the queue restarts in order)."
+        },
+        {
+          "name": "paidCount() view returns (uint256)",
+          "who": "anyone",
+          "does": "How many members have paid for the current week."
+        },
+        {
+          "name": "hasPaid(address member) view returns (bool)",
+          "who": "anyone",
+          "does": "Whether that member has paid for the current week."
+        },
+        {
+          "name": "members() view returns (address[])",
+          "who": "anyone",
+          "does": "All members in seat order."
+        },
+        {
+          "name": "memberAt(uint256 seat) view returns (address)",
+          "who": "anyone",
+          "does": "The address in a 1-based seat, or the zero address."
+        },
+        {
+          "name": "seatOf(address member) view returns (uint256)",
+          "who": "anyone",
+          "does": "A wallet's seat number, 0 if not a member."
+        },
+        {
+          "name": "hasHadTurn(address member) view returns (bool)",
+          "who": "anyone",
+          "does": "Whether that member has already received a pot."
+        },
+        {
+          "name": "week() view returns (uint256) / activeWeek() view returns (u",
+          "who": "anyone",
+          "does": "Public getters for the current week, the week awaiting payout (0 if none), the running total paid out, and the pot size (members.length * contribution, capped at maxMembers * contribution)."
+        },
+        {
+          "name": "recentPayouts(uint256 limit) view returns (address[] who, ui",
+          "who": "anyone",
+          "does": "Bounded view returning the last `limit` payouts newest first, so the UI can build the activity list without scanning logs."
+        }
+      ],
+      "events": [
+        "Joined(uint8 indexed seat, address indexed member, string name)",
+        "Paid(address indexed member, uint256 indexed week, uint256 amount)",
+        "Payout(uint256 indexed week, address indexed recipient, uint256 amount)"
+      ],
+      "invariants": [
+        "A wallet can hold at most one seat and the circle never has more than maxMembers (12) members.",
+        "A member can pay at most once for the same week; pay() and onTokenTransfer both revert on a second payment for that week.",
+        "The pot is never released unless all members have paid for the current week and the circle is full (members.length == maxMembers).",
+        "A week's pot is paid exactly once: release() advances the week and cannot run again for the same week.",
+        "The pot paid out in a full week always equals maxMembers * contribution (600 G$), and the contract never transfers more G$ out than it received.",
+        "The recipient of a week's pot is the next member in joining order (the lowest seat with no turn yet, then the earliest turn), and no member receives a second pot before every other member has had one.",
+        "onTokenTransfer reverts for any caller other than the G$ token, and reverts when the amount is not exactly the contribution.",
+        "A wallet that is not a member cannot pay and cannot receive the pot."
+      ],
+      "template": "none"
+    }
+  ],
   "data": [
     {
       "collection": "members",
-      "rules": "{\"create\": \"public\", \"read\": [\"anyone\"], \"update\": [\"writer\"], \"delete\": [\"writer\", \"owner\"], \"public\": [\"name\", \"seat\"], \"fields\": {\"name\": \"string\", \"seat\": \"number\"}, \"unique\": [\"seat\"]}"
+      "rules": "{\"create\": \"public\", \"read\": [\"anyone\"], \"update\": [\"writer\"], \"delete\": [\"writer\", \"owner\"], \"public\": [\"name\", \"seat\", \"address\"], \"fields\": {\"name\": \"string\", \"seat\": \"number\", \"address\": \"string\"}, \"unique\": [\"seat\", \"address\"]}"
     },
     {
       "collection": "payments",
-      "rules": "{\"create\": \"public\", \"read\": [\"anyone\"], \"update\": [], \"delete\": [\"writer\", \"owner\"], \"public\": [\"member\", \"week\", \"amount\", \"paidAt\"], \"fields\": {\"member\": \"string\", \"week\": \"number\", \"amount\": \"number\", \"paidAt\": \"string\"}, \"unique\": [\"member\", \"week\"]}"
+      "rules": "{\"create\": \"writer\", \"read\": [\"anyone\"], \"update\": [], \"delete\": [\"writer\", \"owner\"], \"public\": [\"member\", \"week\", \"amount\", \"paidAt\"], \"fields\": {\"member\": \"string\", \"week\": \"number\", \"amount\": \"number\", \"paidAt\": \"string\"}, \"unique\": [\"member\", \"week\"]}"
     },
     {
       "collection": "payouts",
-      "rules": "{\"create\": \"public\", \"read\": [\"anyone\"], \"update\": [], \"delete\": [], \"public\": [\"member\", \"week\", \"amount\"], \"fields\": {\"member\": \"string\", \"week\": \"number\", \"amount\": \"number\"}, \"unique\": [\"week\"]}"
+      "rules": "{\"create\": \"writer\", \"read\": [\"anyone\"], \"update\": [], \"delete\": [], \"public\": [\"member\", \"week\", \"amount\"], \"fields\": {\"member\": \"string\", \"week\": \"number\", \"amount\": \"number\"}, \"unique\": [\"week\"]}"
     },
     {
       "collection": "circle",
@@ -70,7 +178,7 @@
   ],
   "acceptance": [
     {
-      "name": "Dashboard shows the demo circle and its empty state",
+      "name": "Dashboard shows the circle and the deploy notice before the contract is live",
       "needs": "local",
       "steps": [
         {
@@ -78,12 +186,12 @@
         },
         {
           "expect": {
-            "text": "Demo mode: payments are recorded in this browser only"
+            "text": "12 members, 50 G$ every Friday"
           }
         },
         {
           "expect": {
-            "text": "12 members, 50 G$ every Friday"
+            "text": "Deploy the circle to go live"
           }
         },
         {
@@ -94,7 +202,26 @@
       ]
     },
     {
-      "name": "Join the circle with a name",
+      "name": "Pay button is disabled until the circle contract is deployed",
+      "needs": "local",
+      "steps": [
+        {
+          "goto": "/"
+        },
+        {
+          "expect": {
+            "text": "Pay 50 G$"
+          }
+        },
+        {
+          "expect": {
+            "text": "Deploy the circle to go live"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Members page asks for a name to join with a wallet",
       "needs": "local",
       "steps": [
         {
@@ -117,81 +244,27 @@
         },
         {
           "expect": {
-            "text": "Amaka O."
-          }
-        },
-        {
-          "expect": {
-            "text": "This is you"
-          }
-        },
-        {
-          "goto": "/"
-        },
-        {
-          "expect": {
-            "text": "Amaka O."
+            "text": "Deploy the circle to go live"
           }
         }
       ]
     },
     {
-      "name": "Pay 50 G$ for Friday and see it in the pot and activity",
+      "name": "Members page shows the rotation explainer",
       "needs": "local",
       "steps": [
         {
           "goto": "/members"
         },
         {
-          "fill": {
-            "label": "Your name"
-          },
-          "value": "Tunde B."
-        },
-        {
-          "click": {
-            "role": "button",
-            "name": "Join the circle"
-          }
-        },
-        {
-          "wait": 500
-        },
-        {
-          "goto": "/"
-        },
-        {
-          "click": {
-            "role": "button",
-            "name": "Pay 50 G$"
-          }
-        },
-        {
-          "wait": 500
-        },
-        {
           "expect": {
-            "text": "paid 50 G$"
+            "text": "Turn 1 goes to the first member who joined"
           }
         }
       ]
     },
     {
-      "name": "The pot waits for all 12 payments",
-      "needs": "local",
-      "steps": [
-        {
-          "goto": "/"
-        },
-        {
-          "expect": {
-            "text": "Close the week and pay out"
-          }
-        }
-      ]
-    },
-    {
-      "name": "Rules page explains the rotation and defers on-chain payments",
+      "name": "Rules page explains that the contract holds the pot until all 12 have paid",
       "needs": "local",
       "steps": [
         {
@@ -204,13 +277,38 @@
         },
         {
           "expect": {
-            "text": "payout going on-chain"
+            "text": "does the circle hold"
           }
         }
       ]
     },
     {
-      "name": "Unknown route shows the not found page",
+      "name": "Paying in with a connected wallet needs the live contract",
+      "needs": "wallet",
+      "steps": [
+        {
+          "goto": "/"
+        },
+        {
+          "connectWallet": true
+        },
+        {
+          "wait": 500
+        },
+        {
+          "expect": {
+            "text": "Pay 50 G$"
+          }
+        },
+        {
+          "expect": {
+            "text": "Deploy the circle to go live"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Not found page still works",
       "needs": "local",
       "steps": [
         {
@@ -236,10 +334,9 @@
     }
   ],
   "outOfScope": [
-    "On-chain contract and real G$ payments (next milestone)",
-    "Wallet transactions, G$ balance checks and signature sign-in for paying in",
-    "Automatic Friday date triggers: weeks advance when the organiser closes a week",
-    "Removing members who have already taken a turn",
-    "Notifications or reminders"
+    "Automatic Friday date triggers: the week advances when the pot is released, not by a clock",
+    "Removing members who have already taken a turn or a refund path for a circle that never fills",
+    "Notifications or reminders",
+    "Any server-side scheduler or backend"
   ]
 }

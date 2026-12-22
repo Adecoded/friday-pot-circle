@@ -1,0 +1,12 @@
+{
+  "contracts": [
+    {
+      "name": "SavingsCircle",
+      "args": {
+        "gd_": "${GOODDOLLAR}",
+        "contribution_": "50000000000000000000",
+        "maxMembers_": "12"
+      }
+    }
+  ]
+}

@@ -9,7 +9,7 @@ const steps = [
   {
     icon: CalendarCheck,
     title: "Pay in every Friday",
-    body: "Each member pays " + DEPOSIT_G + " G$ into the circle every Friday. The circle tracks who has paid for the week.",
+    body: "Each member pays " + DEPOSIT_G + " G$ from their own wallet every Friday. The circle contract tracks who has paid for the week.",
   },
   {
     icon: Hourglass,
@@ -29,8 +29,8 @@ const questions = [
     a: "The pot simply waits. It only goes out after all " + CIRCLE_SIZE + " members have paid for that week, so nobody loses their turn and nobody gets paid short.",
   },
   {
-    q: "Does this version hold my money?",
-    a: "No. This build is a demo: joining, paying in and paying out are recorded in this browser only, and no wallet is asked to send anything. Nothing here moves real G$.",
+    q: "Does the circle hold my G$?",
+    a: "Yes, for a short while. The contract holds the week's contributions in G$ and pays the whole " + POT_G + " G$ pot, only once, to the member whose turn it is, after all " + CIRCLE_SIZE + " members have paid that week.",
   },
   {
     q: "What happens after week " + CIRCLE_SIZE + "?",
@@ -111,8 +111,8 @@ export default function HowItWorks() {
           </div>
         </section>
 
-        <Notice tone="warning" title="What comes next">
-          What comes next: paying in with real G$ from your wallet and the payout going on-chain. This version records everything in this browser as a demo.
+        <Notice tone="warning" title="Real G$ on Celo">
+          Payments are real G$ on Celo once the owner deploys the circle contract, and the pot is paid on-chain. Nothing moves before the circle is deployed.
         </Notice>
 
         <div className="flex flex-wrap gap-3">

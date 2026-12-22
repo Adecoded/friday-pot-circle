@@ -14,6 +14,8 @@ export const ROUND_G = ROUND_TOTAL;
 export interface MemberRecord {
   name: string;
   seat: number;
+  /** The wallet that holds the seat on-chain (lowercase), when the seat was taken with a wallet. */
+  address?: string;
 }
 
 export interface PaymentRecord {
